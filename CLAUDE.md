@@ -223,7 +223,8 @@ and sparse. Known Acrel/Telegraf logging gap: 2026-08-24 -> 2026-10-06.
 
 ## Current status
 
-- Latest flash: 2026-10-25 ~02:05 CEST = this commit: new telemetry sensor `dlb_etek_injoignable` (ETEK status not read for 15 s), DLB logic unchanged. OTA with the car
+- Latest flash: 2026-12-08 ~09:53 CET (08:53 UTC), uncommitted working tree at that time: restart diagnostics only, DLB logic unchanged. New sensors (60 s): `diag_raison_dernier_redemarrage` (esp_reset_reason(): 1 power-on, 3 software/OTA, 4 panic, 5/6/7 watchdogs, 9 brownout, see config comment), `diag_uptime` (s), `diag_heap_libre`, `diag_heap_plus_grand_bloc` (bytes), `diag_duree_boucle` (ms); text reset reason on the web UI only. Motivation: 15 unexplained reboots 13 Nov -> 4 Dec (boot = `dlb_limite_totale` 0 or `dlb_consigne_appliquee` -1 after a ~12 s gap), none before 13 Nov, no flash in that period. OTA with the car idle (status 1, L2 0.02 A); 2 min after: reason 3 (OTA), DLB running, applied 31 A = read back, no stale, no pause.
+  Previous flash: 2026-10-25 ~02:05 CEST = commit 6b408bc: new telemetry sensor `dlb_etek_injoignable` (ETEK status not read for 15 s), DLB logic unchanged. OTA with the car
   idle (status 3, L2 0.03 A); 120 s capture: 52 DLB runs, applied 31 A = read back 31 A, no stale flag, no pause, no error, `dlb_etek_injoignable` 0.
   Previous flash: 2026-10-25 ~01:40 CEST (d60f0f4): the Linky no longer triggers any fallback (last PREF received, `PREF_DEFAULT_KVA` 6.0 until the first frame), SoC
   efficiency 0.83 on the Influx side. OTA with the car idle (status 3, L2 0.03 A). 150 s capture: 69 DLB runs (~2.1 s), applied 31 A read back 31 A, no stale flag,

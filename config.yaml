@@ -1003,6 +1003,43 @@ sensor:
       if (id(dlb_etek_ms) == 0) return now > 30000 ? 1.0f : 0.0f;
       return (uint32_t) (now - id(dlb_etek_ms)) > 15000 ? 1.0f : 0.0f;
 
+  # --- DIAGNOSTIC DES REDEMARRAGES (ajouté 2026-11-28) ---
+  # 12 reboots spontanés entre le 13 et le 27/11 sans flash ni cause connue. Telegraf n'ingère que les
+  # topics "sensor" : la raison du dernier reset est donc publiée en code numérique (esp_reset_reason(),
+  # ESP-IDF) en plus du text_sensor debug (lisible dans l'interface web). Codes : 0 inconnu, 1 mise sous
+  # tension, 2 broche reset externe, 3 logiciel (esp_restart : OTA, bouton, reboot_timeout), 4 panic
+  # (crash/exception), 5 watchdog d'interruption, 6 watchdog de tâche, 7 autre watchdog, 8 sortie de
+  # deep sleep, 9 brownout (chute d'alimentation), 10 SDIO, 11 USB, 12 JTAG, 13 eFuse, 14 glitch
+  # d'alimentation, 15 blocage CPU. Republié toutes les 60 s pour qu'il arrive aussi une fois MQTT connecté.
+  - platform: template
+    name: "Diag Raison dernier redemarrage"
+    id: diag_reset_reason_code
+    icon: mdi:restart-alert
+    accuracy_decimals: 0
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: 'return (float) esp_reset_reason();'
+
+  # Temps depuis le boot (s) : un retour à ~0 date précisément chaque redémarrage.
+  - platform: uptime
+    name: "Diag Uptime"
+    id: diag_uptime
+    update_interval: 60s
+    entity_category: diagnostic
+
+  # Mémoire libre / plus grand bloc libre / durée de boucle : une fuite mémoire ou une fragmentation
+  # se voit en tendance avant un crash (raison 4 ou 6).
+  - platform: debug
+    free:
+      name: "Diag Heap libre"
+      entity_category: diagnostic
+    block:
+      name: "Diag Heap plus grand bloc"
+      entity_category: diagnostic
+    loop_time:
+      name: "Diag Duree boucle"
+      entity_category: diagnostic
+
   - platform: template
     name: "DLB Depassement Linky"
     id: dlb_overshoot_sensor
@@ -1015,6 +1052,13 @@ sensor:
 # --- TEXT SENSOR POUR LE LINKY (Déclenchement HC/HP) ---
 
 text_sensor:
+  # Raison du dernier reset en clair (interface web ; non ingéré par Telegraf, voir "Diag Raison
+  # dernier redemarrage" pour le code numérique).
+  - platform: debug
+    reset_reason:
+      name: "Diag Raison redemarrage (texte)"
+      entity_category: diagnostic
+
   - platform: teleinfo
     teleinfo_id: linky_tic
     tag_name: "LTARF" # Optionnel : remonte le nom du tarif en cours ("HEURE CREUSE", "HEURE PLEINE"...)
@@ -1414,3 +1458,4 @@ logger:
   level: DEBUG
 
 debug:
+  update_interval: 60s # capteurs heap / durée de boucle (section sensor, "Diag ...")
